@@ -17,6 +17,7 @@ from app.models.ai import Conversation, Message
 from app.models.books import Book
 from app.repositories import ai_repository, book_repository
 from app.schemas.ai import ChatRequest
+from app.services import reading_position
 
 NOT_READY_ANSWERS = {
     "uploaded": "This book hasn't been processed yet, so I can't answer questions about it.",
@@ -75,9 +76,11 @@ class AIService:
         if position is not None and getattr(position, unit_field) is not None:
             limit, source = getattr(position, unit_field), "your current position"
         else:
-            progress = book_repository.get_progress(db, book.id)
-            if progress is not None and getattr(progress, unit_field) is not None:
-                limit, source = getattr(progress, unit_field), "your saved reading progress"
+            # Saved progress is 0-based for PDFs (the request's position is
+            # already 1-based), so it goes through saved_limit.
+            saved = reading_position.saved_limit(book, book_repository.get_progress(db, book.id))
+            if saved is not None:
+                limit, source = saved, "your saved reading progress"
 
         boundary = ReadingBoundary(
             book_id=book.id,

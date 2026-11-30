@@ -230,7 +230,10 @@ class _ReadingDashboardShellState extends State<ReadingDashboardShell> {
     // so the last valid 0-based page is (totalPages - 1).
     final maxPage = (total != null && total > 0) ? total - 1 : 1 << 30;
     final newPage = targetPage.clamp(0, maxPage).toInt();
-    final percent = (total != null && total > 0) ? newPage / total * 100 : null;
+    // newPage is 0-based, so the last page (total - 1) saves 100%, which is
+    // what the "finished a book" achievement checks for.
+    final percent =
+        (total != null && total > 0) ? (newPage + 1) / total * 100 : null;
 
     // Optimistic update so the UI feels instant; reverted on failure.
     final before = _books;
