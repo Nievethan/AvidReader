@@ -13,7 +13,8 @@ def _book_finished(book, progress) -> bool:
     if progress.percent_complete is not None:
         return progress.percent_complete >= 100
     if book.total_pages and progress.current_page is not None:
-        return progress.current_page >= book.total_pages
+        # current_page is saved 0-based, so the last page is total_pages - 1.
+        return progress.current_page + 1 >= book.total_pages
     return False
 
 

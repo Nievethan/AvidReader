@@ -250,7 +250,10 @@ class _DashboardStatsSectionState extends State<DashboardStatsSection> {
                           ),
                           Flexible(
                             child: Text(
-                              '${d.bookTitle} (p. ${d.currentPage ?? 0})',
+                              // Saved pages are 0-based; show them 1-based like the reader.
+                              d.currentPage == null
+                                  ? d.bookTitle
+                                  : '${d.bookTitle} (p. ${d.currentPage! + 1})',
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.right,
                               style: const TextStyle(

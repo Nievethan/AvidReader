@@ -70,9 +70,13 @@ class BookItem {
     }
     final total = totalPages;
     if (total == null || total == 0) return 0;
-    return (currentPage / total).clamp(0, 1).toDouble();
+    // currentPage is 0-based: being on the last page (totalPages - 1)
+    // counts as the whole book.
+    return ((currentPage + 1) / total).clamp(0, 1).toDouble();
   }
 
   int get progressPercent => (progress * 100).round();
-  String get pagesLabel => 'p. $currentPage / ${totalPages ?? '?'}';
+  // currentPage is stored 0-based; show it 1-based like every other page
+  // number in the app (content, Illustrate, Go to Page, quotes).
+  String get pagesLabel => 'p. ${currentPage + 1} / ${totalPages ?? '?'}';
 }

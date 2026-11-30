@@ -10,6 +10,7 @@ from app.db.database import get_db
 from app.integrations.interfaces import ReadingBoundary
 from app.repositories import book_repository
 from app.schemas.scenes import SceneResult, ScenesResponse
+from app.services import reading_position
 from app.services.book_service import BookService
 from app.services.scene_service import SceneService
 
@@ -18,19 +19,10 @@ router = APIRouter(prefix="/books/{book_id}/scenes", tags=["scenes"])
 
 def scene_boundary(db: Session, book) -> tuple[ReadingBoundary, str]:
     """How far the reader has got, as a 1-based page (PDF) or chapter (EPUB).
-
-    The Flutter reader saves `current_page` 0-based ("p. 0" is the first
-    page) while ingested text and /content number pages from 1, so a PDF's
-    saved page is shifted by one here. EPUB chapters are 1-based already."""
+    See app/services/reading_position.py for the 0-based saved page."""
     progress = book_repository.get_progress(db, book.id)
-    if book.file_type == "pdf":
-        unit = "page"
-        saved = progress.current_page if progress else None
-        limit = saved + 1 if saved is not None else None
-    else:
-        unit = "chapter"
-        limit = progress.current_chapter if progress else None
-    return ReadingBoundary(book_id=book.id, max_position=limit), unit
+    limit = reading_position.saved_limit(book, progress)
+    return ReadingBoundary(book_id=book.id, max_position=limit), reading_position.unit_for(book)
 
 
 @router.get("", response_model=ScenesResponse)

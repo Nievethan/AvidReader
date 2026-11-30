@@ -10,6 +10,7 @@ from app.db.database import get_db
 from app.integrations.interfaces import CharacterGraphProvider, ReadingBoundary
 from app.repositories import book_repository
 from app.schemas.character_map import RelationshipsResponse
+from app.services import reading_position
 from app.services.book_service import BookService
 from app.services.character_map_service import CharacterMapService
 from app.services.portrait_service import PortraitService
@@ -19,10 +20,11 @@ portrait_router = APIRouter(prefix="/books/{book_id}/characters", tags=["charact
 
 
 def _resolve_boundary(db: Session, book) -> tuple[ReadingBoundary, str | None]:
-    unit_field = "current_page" if book.file_type == "pdf" else "current_chapter"
-    unit_name = "page" if unit_field == "current_page" else "chapter"
+    # Saved progress is 0-based for PDFs; saved_limit makes it the 1-based
+    # page the reader is on, so that page's characters are included.
+    unit_name = reading_position.unit_for(book)
     progress = book_repository.get_progress(db, book.id)
-    limit = getattr(progress, unit_field, None) if progress else None
+    limit = reading_position.saved_limit(book, progress)
     boundary = ReadingBoundary(
         book_id=book.id,
         current_page=progress.current_page if progress else None,
